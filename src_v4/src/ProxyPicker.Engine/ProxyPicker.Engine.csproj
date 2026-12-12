@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>ProxyPicker.Engine</RootNamespace>
+    <AssemblyName>ProxyPicker.Engine</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ProxyPicker.Core\ProxyPicker.Core.csproj" />
+    <ProjectReference Include="..\ProxyPicker.Platform\ProxyPicker.Platform.csproj" />
+  </ItemGroup>
+</Project>

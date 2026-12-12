@@ -1,0 +1,132 @@
+<UserControl x:Class="ProxyPicker.App.Views.Pages.ConnectionsHealthPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:ProxyPicker.App.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="10" />
+            <RowDefinition Height="0.95*" />
+            <RowDefinition Height="10" />
+            <RowDefinition Height="1.15*" />
+            <RowDefinition Height="8" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏：实时三路速率波形（从首页迁移至诊断页） -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="14,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="实时分流速率" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" Margin="0,0,0,6" />
+                    <UniformGrid Columns="3">
+                        <StackPanel>
+                            <TextBlock Text="● 代理" FontSize="10.5" Foreground="{DynamicResource Brush.Accent}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding PrimarySpeedText}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="● 固定出口" FontSize="10.5" Foreground="{DynamicResource Brush.Static}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding StaticSpeedText}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="● 直连" FontSize="10.5" Foreground="{DynamicResource Brush.Direct}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding DirectSpeedText}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                        </StackPanel>
+                    </UniformGrid>
+                </StackPanel>
+                <ctrl:SparklineChart x:Name="TrafficSparkline" Grid.Column="2" Height="56" />
+            </Grid>
+        </Border>
+
+        <!-- 中栏：所选服务连通性测试结果（支持按预设测试，明确区分网络可达与业务权限） -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox Width="148" Height="28" FontSize="11.5" Margin="0,0,8,0"
+                                  ItemsSource="{Binding ProbePresetOptions}"
+                                  DisplayMemberPath="Label"
+                                  SelectedIndex="{Binding SelectedProbePresetIndex, Mode=TwoWay}" />
+                        <Button Content="测试所选服务" Command="{Binding RunFullConnectivityCheckCommand}"
+                                Style="{StaticResource PrimaryButton}" Padding="11,5" FontSize="11.5" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="所选服务连通性测试" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" />
+                        <TextBlock Text="{Binding HealthSummaryText}" FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding ConnectivityMatrix}" Style="{StaticResource CleanDataGrid}" RowHeight="32">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="线路 / 出口" Binding="{Binding ChannelName}" Width="210" MinWidth="175" />
+                        <DataGridTextColumn Header="测试目标" Binding="{Binding ServiceName}" Width="142" MinWidth="126" />
+                        <DataGridTextColumn Header="时间" Binding="{Binding CheckedAtText}" Width="74" MinWidth="68" />
+                        <DataGridTemplateColumn Header="网络连通结果" Width="*" MinWidth="150">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StatusText}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="info"><Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="danger"><Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- 下栏：实时活跃连接详情（含建立时间关系，与首页和故障报告保持同一口径） -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBox DockPanel.Dock="Right" Width="220" Height="27" Style="{StaticResource SearchBox}"
+                             Text="{Binding ConnectionFilterText, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="按进程名、目标或链路筛选…" />
+                    <TextBlock Text="实时活跃连接详情" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" VerticalAlignment="Center" />
+                </DockPanel>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding LiveConnections}" Style="{StaticResource CleanDataGrid}" RowHeight="32">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="进程" Binding="{Binding Process}" Width="125" MinWidth="105" />
+                        <DataGridTextColumn Header="目标域名 / IP" Binding="{Binding Host}" Width="*" MinWidth="150" />
+                        <DataGridTextColumn Header="实际链路" Binding="{Binding ChainDisplay}" Width="210" MinWidth="170" />
+                        <DataGridTextColumn Header="建立时序" Binding="{Binding AgeRelationLabel}" Width="96" MinWidth="88" />
+                        <DataGridTemplateColumn Header="操作" Width="84" MinWidth="78">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="定向重连" Command="{Binding DataContext.CloseConnectionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" Style="{StaticResource SecondaryButton}" Padding="6,2" FontSize="11" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- 底部诚实覆盖边界声明 -->
+        <Border Grid.Row="6" Style="{StaticResource SubtleCardBorder}" Padding="10,7">
+            <TextBlock FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap"
+                       Text="边界说明：① 代理客户端防自环、本机回环 (127.0.0.1/localhost) 及局域网段优先直连；② 规则仅对生效后的新连接起作用，不会自动断开既有连接；③ 多应用共用同一运行时进程时无法按应用分别控制，详情见故障报告。" />
+        </Border>
+    </Grid>
+</UserControl>

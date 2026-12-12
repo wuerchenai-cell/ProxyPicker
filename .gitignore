@@ -1,14 +1,17 @@
-# 编译产物
+# 编译产物与二进制分发件（通过 GitHub Release 附件分发，不进源码树）
 bin/
 obj/
 *.user
 *.suo
 .vs/
+*.exe
+*.dll
+*.pdb
 
-# 本机偏好：里面有这台电脑的软件名单和排序习惯，不该进仓库
+# 本机偏好：含本机软件名单与运行态，不进仓库
 settings.json
 *.log
 
-# 打好的发布包（走 Release 附件，不进源码树）
+# 打包目录与压缩包
 dist/
 *.zip

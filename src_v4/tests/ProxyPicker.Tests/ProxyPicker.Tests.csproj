@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>ProxyPicker.Tests</RootNamespace>
+    <AssemblyName>ProxyPicker.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ProxyPicker.Core\ProxyPicker.Core.csproj" />
+    <ProjectReference Include="..\..\src\ProxyPicker.Platform\ProxyPicker.Platform.csproj" />
+    <ProjectReference Include="..\..\src\ProxyPicker.Engine\ProxyPicker.Engine.csproj" />
+  </ItemGroup>
+</Project>

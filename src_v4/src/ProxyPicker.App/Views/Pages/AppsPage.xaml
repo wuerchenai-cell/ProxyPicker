@@ -1,0 +1,304 @@
+<UserControl x:Class="ProxyPicker.App.Views.Pages.AppsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 1. 顶部一行：分流是否启用 + 当前代理客户端 + 未设置应用默认走向 + 单步控制 -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="14,10">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <Button Command="{Binding PauseOrResumeRoutingCommand}" Padding="11,5" FontSize="11.5" Margin="0,0,6,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                <Setter Property="Content" Value="暂停分流" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                        <Setter Property="Content" Value="恢复分流" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="选线路" Command="{Binding GoToNodesCommand}" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="11.5" />
+                </StackPanel>
+
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 同步状态徽章 -->
+                    <Border CornerRadius="10" Padding="9,3" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource Brush.DirectSoft}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SyncBadgeTone}" Value="ok"><Setter Property="Background" Value="{DynamicResource Brush.SuccessSoft}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding SyncBadgeTone}" Value="warn"><Setter Property="Background" Value="{DynamicResource Brush.WarnSoft}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding SyncBadgeTone}" Value="danger"><Setter Property="Background" Value="{DynamicResource Brush.DangerSoft}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding SyncBadgeTone}" Value="info"><Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding SyncBadgeText}" FontSize="11.5" FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SyncBadgeTone}" Value="ok"><Setter Property="Foreground" Value="{DynamicResource Brush.Success}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding SyncBadgeTone}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding SyncBadgeTone}" Value="danger"><Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding SyncBadgeTone}" Value="info"><Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+
+                    <!-- 当前代理客户端（多客户端并存时直接展示选择框） -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="客户端：" FontSize="11.5" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ClientName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" VerticalAlignment="Center"
+                                   Visibility="{Binding HasMultipleClients, Converter={StaticResource InvBoolToVis}}" />
+                        <ComboBox Width="175" Height="26" FontSize="11.5"
+                                  Visibility="{Binding HasMultipleClients, Converter={StaticResource BoolToVis}}"
+                                  ItemsSource="{Binding AvailableClientOptions}"
+                                  SelectedValuePath="Key"
+                                  SelectedValue="{Binding SelectedClientKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+
+                    <!-- 未设置应用的默认走向 -->
+                    <Border Background="{DynamicResource Brush.BgSubtle}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SplitModeShortSummary}" FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}" />
+                    </Border>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 2. 上下文异常与引导横幅（仅在需要用户确认或干预时出现，提供唯一可执行下一步） -->
+        <Border Grid.Row="1" Margin="0,0,0,10" CornerRadius="10" Padding="14,10" BorderThickness="1"
+                Visibility="{Binding HasAlertBanner, Converter={StaticResource BoolToVis}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource Brush.WarnSoft}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Warn}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding AlertTone}" Value="info">
+                            <Setter Property="Background" Value="{DynamicResource Brush.AccentSoft}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding AlertTone}" Value="danger">
+                            <Setter Property="Background" Value="{DynamicResource Brush.DangerSoft}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{Binding AlertTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding AlertBody}" FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding AlertActionLabel}" Command="{Binding AlertActionCommand}"
+                        Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="14,0,0,0" Padding="13,6" MinWidth="132"
+                        Visibility="{Binding HasAlertAction, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </Border>
+
+        <!-- 3. 主工作区：找应用 → 选联网方式 → 看实际连接去向 -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 筛选 + 搜索 + 手动添加应用 -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Content="+ 添加应用 (.exe)" Command="{Binding AddManualAppCommand}"
+                            Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,5" />
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <RadioButton Content="全部" GroupName="AppFilter" Style="{StaticResource FilterPill}" IsChecked="{Binding AppFilterIndex, Converter={StaticResource IntEqBool}, ConverterParameter=0}" />
+                        <RadioButton Content="运行中" GroupName="AppFilter" Style="{StaticResource FilterPill}" IsChecked="{Binding AppFilterIndex, Converter={StaticResource IntEqBool}, ConverterParameter=1}" />
+                        <RadioButton Content="走代理" GroupName="AppFilter" Style="{StaticResource FilterPill}" IsChecked="{Binding AppFilterIndex, Converter={StaticResource IntEqBool}, ConverterParameter=2}" />
+                        <RadioButton Content="固定出口" GroupName="AppFilter" Style="{StaticResource FilterPill}" IsChecked="{Binding AppFilterIndex, Converter={StaticResource IntEqBool}, ConverterParameter=3}" />
+                    </StackPanel>
+                    <TextBox Style="{StaticResource SearchBox}" Height="30"
+                             Text="{Binding AppSearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="输入应用名、进程名或安装路径搜索…" />
+                </DockPanel>
+
+                <!-- 尚无已配置规则的轻量提示 -->
+                <Border Grid.Row="1" Style="{StaticResource SubtleCardBorder}" Margin="0,0,0,8" Padding="10,7"
+                        Visibility="{Binding ShowNoRulesHint, Converter={StaticResource BoolToVis}}">
+                    <TextBlock FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap">
+                        <Run Text="当前尚未单独设置应用规则（" /><Run Text="{Binding SplitModeShortSummary, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="）。在下方直接为需要分流的应用选择「走代理」或「固定出口」；找不到应用时可点击右上角「+ 添加应用 (.exe)」。" />
+                    </TextBlock>
+                </Border>
+
+                <!-- 应用主列表 + 搜索空状态引导 -->
+                <Grid Grid.Row="2">
+                    <DataGrid ItemsSource="{Binding FilteredApps}" Style="{StaticResource CleanDataGrid}" RowHeight="48">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="应用" Width="*" MinWidth="170">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" ToolTip="{Binding TooltipText}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="{DynamicResource Brush.TextMuted}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Running}" Value="True"><Setter Property="Fill" Value="{DynamicResource Brush.Success}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusTone}" Value="warn"><Setter Property="Fill" Value="{DynamicResource Brush.Warn}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusTone}" Value="danger"><Setter Property="Fill" Value="{DynamicResource Brush.Danger}" /></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Foreground="{DynamicResource Brush.TextMuted}" Margin="15,1,0,0" TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding HasSubtitle, Converter={StaticResource BoolToVis}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="实际连接观察" Width="218" MinWidth="195">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <DockPanel VerticalAlignment="Center" ToolTip="{Binding StatusTooltip}">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                <Button Content="重连"
+                                                        Command="{Binding DataContext.ReconnectSingleAppCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"
+                                                        Style="{StaticResource SecondaryButton}" Padding="6,2" FontSize="10.5" Margin="0,0,4,0"
+                                                        Visibility="{Binding ShowReconnectAction, Converter={StaticResource BoolToVis}}"
+                                                        ToolTip="仅刷新该应用的旧连接，不影响其他应用" />
+                                                <Button Content="连接"
+                                                        Command="{Binding DataContext.InspectAppConnectionsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"
+                                                        Style="{StaticResource SecondaryButton}" Padding="6,2" FontSize="10.5"
+                                                        Visibility="{Binding ShowInspectAction, Converter={StaticResource BoolToVis}}"
+                                                        ToolTip="在连接与诊断页查看该应用的实时连接明细" />
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Running}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusTone}" Value="ok"><Setter Property="Foreground" Value="{DynamicResource Brush.Success}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusTone}" Value="info"><Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusTone}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusTone}" Value="danger"><Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" /></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding ObservedRouteText}" FontSize="10.5" Foreground="{DynamicResource Brush.TextMuted}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="联网方式（仅对新连接生效）" Width="256" MinWidth="248">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource Brush.BgSubtle}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="8" Padding="2">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton Content="{Binding DataContext.DefaultChannelPillText, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                 GroupName="{Binding RadioGroupName}" Style="{StaticResource RoutePillBase}"
+                                                                 Tag="{DynamicResource Brush.Direct}"
+                                                                 IsChecked="{Binding IsDirect, Mode=OneWay}"
+                                                                 Command="{Binding SetChannelCommand}" CommandParameter="Direct" />
+                                                    <RadioButton Content="走代理" GroupName="{Binding RadioGroupName}" Style="{StaticResource RoutePillBase}"
+                                                                 Tag="{DynamicResource Brush.Accent}"
+                                                                 IsChecked="{Binding IsPrimaryProxy, Mode=OneWay}"
+                                                                 Command="{Binding SetChannelCommand}" CommandParameter="Primary" />
+                                                    <RadioButton Content="固定出口" GroupName="{Binding RadioGroupName}" Style="{StaticResource RoutePillBase}"
+                                                                 Tag="{DynamicResource Brush.Static}"
+                                                                 IsChecked="{Binding IsStaticChannel, Mode=OneWay}"
+                                                                 Command="{Binding SetChannelCommand}" CommandParameter="Static" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ComboBox Width="108" Height="27" Margin="6,0,0,0" FontSize="11"
+                                                      ItemsSource="{Binding DataContext.ActiveStaticOptions, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                      SelectedValuePath="Id"
+                                                      SelectedValue="{Binding StaticChannelId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                                <ComboBox.Style>
+                                                    <Style TargetType="ComboBox">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsStaticChannel}" Value="True" />
+                                                                    <Condition Binding="{Binding DataContext.HasMultipleStaticChannels, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </MultiDataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ComboBox.Style>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- 搜索无结果时的直接可执行引导 -->
+                    <Border Background="{DynamicResource Brush.BgCard}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="10"
+                            Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440"
+                            Visibility="{Binding ShowSearchEmptyState, Converter={StaticResource BoolToVis}}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="未在列表中找到匹配的应用" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Brush.TextPrimary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="如果该程序尚未打开或安装在不常见路径，可直接手动选择它的主程序 (.exe)，或先打开该应用再点刷新。"
+                                       FontSize="11.5" Foreground="{DynamicResource Brush.TextSecondary}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,14" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="+ 手动选择 .exe 程序" Command="{Binding AddManualAppCommand}" Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="0,0,8,0" />
+                                <Button Content="清空搜索" Command="{Binding ClearSearchCommand}" Style="{StaticResource SecondaryButton}" Padding="12,5" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 底部诚实状态条 -->
+                <DockPanel Grid.Row="3" Margin="0,10,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="刷新列表" Command="{Binding RefreshAllCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Padding="10,4" />
+                        <Button Content="连接与诊断" Command="{Binding GoToHealthCommand}" Style="{StaticResource SecondaryButton}" Padding="10,4" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="8" Height="8" Margin="0,0,8,0">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource Brush.Accent}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding StatusTone}" Value="ok"><Setter Property="Fill" Value="{DynamicResource Brush.Success}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding StatusTone}" Value="warn"><Setter Property="Fill" Value="{DynamicResource Brush.Warn}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding StatusTone}" Value="danger"><Setter Property="Fill" Value="{DynamicResource Brush.Danger}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
