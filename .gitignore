@@ -15,3 +15,18 @@ settings.json
 # 打包目录与压缩包
 dist/
 *.zip
+
+# 前端依赖与构建输出
+node_modules/
+src_v8/src/ProxyPicker.Host/wwwroot/
+
+# 内置内核与地理数据库（通过 GitHub Release 压缩包分发，不进源码树）
+src_v8/runtime/*.exe
+src_v8/runtime/*.mmdb
+src_v8/runtime/*.dat
+src_v8/runtime/*.db
+
+# 本机状态与敏感配置
+.env
+v7_state*.json
+config.yaml

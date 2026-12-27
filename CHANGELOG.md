@@ -1,5 +1,29 @@
 # 更新记录
 
+## v8.2.1（2026-12-27）— 服务模式 payload 热重载、第三方独立软件防误报与跨地区抽样优化
+
+### 一、彻底修复服务模式热重载 HTTP 400 `SAFE_PATHS`
+- `MihomoClient.ReloadConfigPayloadAsync` 改为通过 `PUT /configs?force=true` 直接下发内存 YAML `payload`，绕过 Mihomo home directory 限制、免破坏磁盘旧配置，100% 兼容既有已安装后台服务（无需重装或弹 UAC）。
+- `ManagedMihomoService.HotReloadAsync` 优先走内存 `payload` 直传，`V7Coordinator.ConnectAsync` 在服务就绪时同步记录 `_lastAppliedYaml`；`ProxyPicker.Service` 启动内核时同步注入 `SAFE_PATHS` 环境变量作为双重保障。
+
+### 二、零硬编码拦截 `ShellExecute` 独立第三方桌面软件误报
+- 在 `SoftwareIdentityService` 新增通用守卫 `IsIndependentThirdPartyDesktopApp`：结合 PE 数字签名发布者/公司名归一化比对与本机已注册独立桌面应用只读索引缓存（MSIX 包、开始菜单 `.lnk`、卸载注册表），防止从已代理软件内打开文档拉起的第三方软件被误划归父软件规则或弹窗误报，同时保留同厂商组件、共享运行时宿主与未注册私有 sidecar/CLI。
+- 新增 `CleanupInvalidPendingMembers`，在启动与连接前自动清理历史误报残留。
+
+### 三、跨地区轮询抽样、动态连接观测与改区刷新
+- 在 `LiveAutoSwitchMonitor` 新增 `SelectRegionDiverseCandidates`，按地区分桶轮询抽样候选节点（启动择优 14 / 故障自愈 12 / 周期探测 10 / 一键最快 18），解决前排单一地区节点占满名额的问题。
+- `EnrichBindingsWithLiveState` 同步计入独占安装目录与独占 `PP_ROUTE_*` 策略组命中的动态子进程连接，并新增 10 分钟内短连接近期观测记忆（无观测记录仍如实显示待新连接）。
+- `UpdateAppFreePolicyAsync` 在软件更换订阅或国家/地区后，仅精准刷新该软件自身的旧错区/直连连接，不影响其他软件长连接。
+
+### 四、验证记录
+- 前端 `npx tsc --noEmit` 零错误通过；全量 `dotnet test -c Release` **33 / 33** 全部通过（含新增 `T82_11` 异目录真实 `mihomo.exe` `payload` 热重载、独立第三方拦截、5 地区轮询抽样与动态子进程观测回归）。
+
+## v8.0.0 – v8.2.0（2026-12）— 独立内置 Mihomo 架构与自由多订阅软件分流
+
+- **独立内核与双接管模式**：完整内置 `Mihomo v1.19.33` 与 GeoIP/GeoSite 数据库，零外部代理客户端依赖；提供「系统代理（免服务）」与「增强接管（独立受控服务 + TUN）」双模式，授权服务镜像部署至 `%ProgramData%\ProxyPicker\Service\`，便携目录退出即释放。
+- **自由多订阅与四段式模式**：任意软件自由分配任意订阅/直连、独立国家地区、锁定节点/固定出口与自动换线策略；取消固定用途分类限制，支持「按软件 / 规则分流 / 全局代理 / 全局直连」。
+- **一次选软件通用多进程覆盖**：统一聚合 MSIX 包、开始菜单与卸载注册表（原生图标、别名回定位、升级换目录续航）；内置 2.5s 实时父子进程树动态仲裁器（穿透 `cmd`/`powershell` 包装层，共享运行时自动附加 `GEOSITE,cn` / `GEOIP,cn` 直连保护）与独占安装目录 `PROCESS-PATH-REGEX`。
+- **真实自动换线与防返工保障**：上线常驻 `LiveAutoSwitchMonitor` 后台监测器（故障切换、持续变慢切换、启动极速验活、一键撤销与长连接隔离）、公告假节点过滤、外部死代理冲突检测与一键清理、单软件 5 维一键诊断、行内快切地区与跨机加密迁移。
 ## v4.0.0（2026-12-05 · Build T60-rc1-20261205）— 四层架构重构、四维真实状态观测与正式发布整改
 
 本版从 src_v4 四层单向依赖架构（Core / Platform / Engine / App + 独立 Tests 工程）重构交付，保持真正单文件绿色便携 ProxyPicker.exe（1,373,112 字节，内置 .NET Framework 4.8 零外部运行库依赖），并完成 T59 核心重构与 T60 产品体验及发布整改：
@@ -190,7 +214,7 @@
   - RankFailoverCandidates 对低延迟前列候选做「切前二次确认 -> 切换 -> MeasureDelayConfirmed 切后实地验真」，仅有实测通过者才更新为实测新延迟，若候选用尽切后均超时则尽量恢复原选并清晰警示。
 - **深度审查实锤加固（Core/NodeManager.cs、Core/Traffic.cs、Core/Mihomo.cs、Core/Discovery.cs、Core/ProbeSidecar.cs、Core/Updater.cs、Core/Json.cs、UI/TrayContext.cs）**：
   - NodeManager 修复 RxDe 含 FRA 导致「法国 FRA」/ FRA-01 被先判成德国 DE 的歧义，同时正确保持「德国 FRA / 法兰克福」为 DE；BatchMeasureNodes 内核失联时同步将当前项 LiveDelayMs 置 -2 与 Alive = false 并向界面反馈中断原因（按局部副本更新进度）；
-  - Traffic.AnalyzeConnections 首见新连接只写入基线、当拍增量记  （计数回绕同样置  ），消除长期连接暴露时的虚假封顶尖峰，并为 Poll 透传当前配置路径；
+  - Traffic.AnalyzeConnections 首见新连接只写入基线、当拍增量记 （计数回绕同样置 ），消除长期连接暴露时的虚假封顶尖峰，并为 Poll 透传当前配置路径；
   - Mihomo 对通用 mihomo / mihomo-* 命名管道（含 TryPipe 与 RequestRaw）发送 Bearer Secret 前追加实时 PidProvesConfig 配置归属证明，并令 CommandLineProvesConfig 拒绝无法核对工作目录的相对 -f/-d 路径；
   - Discovery.BuildPayload 放行 
 ules: 段内的缩进与 <<: 合并键不截断后续规则，收紧 IsClientRunning 非品牌兜底匹配；

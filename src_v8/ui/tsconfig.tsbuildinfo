@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/appicon.tsx","./src/components/brandlogo.tsx","./src/components/toasthost.tsx","./src/lib/bridge.ts","./src/lib/format.ts","./src/pages/appmodals.tsx","./src/pages/appsplitpage.tsx","./src/pages/recordspage.tsx","./src/pages/settingsmodal.tsx","./src/pages/sourcespage.tsx"],"version":"5.9.3"}

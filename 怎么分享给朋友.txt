@@ -1,19 +1,17 @@
-ProxyPicker 怎么分享给朋友
+ProxyPicker v8.2.1 怎么分享给朋友
 ======================================================================
 
-一、发给少数朋友 → 微信 / QQ 直接发压缩包
---------------------------------------------------
-把 Release 中的 ProxyPicker-v4.0.0-share.zip（约 278 KB，内含 ProxyPicker.exe 与使用、升级与回退说明）直接拖进聊天窗口发送即可。
-
-二、发给更多人 → GitHub Releases（推荐）或免登录网盘
+一、通过 GitHub Releases 下载（推荐）
 --------------------------------------------------
 官方下载地址：
 https://github.com/wuerchenai-cell/ProxyPicker/releases/latest
 
-下载时可同时核对 Release 附带的 SHA256SUMS.txt 校验值。
+直接下载：
+- 完整便携压缩包：ProxyPicker-8.2.1-win-x64.zip（约 131 MB，解压即用）
+- SHA-256 校验清单：SHA256SUMS.txt
 
-三、分享前请顺带提醒对方两点
+二、分享前请顺带提醒对方
 --------------------------------------------------
-1. 需要本机已在运行 Clash Verge Rev / Mihomo Party / Clash Nyanpasu / FlClash，且处于「规则模式（rule）」。ProxyPicker 本身不提供代理节点，只负责按应用分流。
-2. 候选发行包使用自签名证书，Windows 首次双击可能弹出 SmartScreen「Windows 已保护你的电脑」，核对 SHA-256 无误后点「更多信息」→「仍要运行」即可。
-3. 首次打开不会自动改写对方订阅或断网；默认「白名单模式」下未设置的应用默认直连，如需沿用原订阅分流可在「设置」中切换为「兼容模式」。
+1. ProxyPicker v8.2.1 已内置独立 Mihomo 内核与 .NET 8 运行时，对方无需预先安装 Clash Verge Rev / FlClash 等外部代理客户端；只需自行导入订阅链接或静态 SOCKS5/HTTP 节点即可使用。
+2. 压缩包为绿色便携版，解压到任意可写目录双击 ProxyPicker.exe 启动。若需增强接管（TUN 覆盖终端与不遵循系统代理的程序），在设置页按引导安装一次独立后台服务即可，且不会锁定便携文件夹。
+3. 本工具不提供任何代理节点，请勿把含有自己真实订阅链接或个人配置的数据目录（%LocalAppData%\ProxyPickerNext\）一同打包发送。
